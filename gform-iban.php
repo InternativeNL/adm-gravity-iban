@@ -57,6 +57,10 @@ if ( class_exists( 'GFForms' ) ) {
 	        $fieldValue = rgpost( "input_{$field['id']}" );
 
 	        if ( in_array( $field['inputMaskValue'], array( 'iban', 'aa99 **** **** ***?* **** **** **** **** **' ), true ) ) {
+				// Reject manipulated requests that send an array instead of text
+				if ( is_array( $fieldValue ) ) {
+					$fieldValue = 'invalid';
+				}
 				if ( 0 == strlen( $fieldValue ) ) { // If empty continue in foreach loop
 	                continue;
 	            } else { // If not empty do the IBAN check
