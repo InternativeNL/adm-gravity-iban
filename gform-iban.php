@@ -4,7 +4,7 @@ Plugin Name: Gravity Forms IBAN
 Plugin URI: https://wordpress.org/plugins/gravity-forms-iban/
 Description: Adds an IBAN mask and IBAN validation to Gravity Forms.
 Author: Admium and Jeroen Schmit, Slim & Dapper
-Version: 1.0.1
+Version: 1.0.3
 Author URI: www.admium.nl
 GitHub Plugin URI: AdmiumNL/adm-gravity-iban
 */
@@ -19,7 +19,7 @@ if ( class_exists( 'GFForms' ) ) {
 	 * @return 	array			The list of masks, including the IBAN mask.
 	 */
 	function gform_iban_add_mask($masks){
-		$masks['IBAN'] = 'iban';
+		$masks['IBAN'] = 'aa99 **** **** ***?* **** **** **** **** **';
 		return $masks;
 	}
 	add_filter( 'gform_input_masks', 'gform_iban_add_mask' );
@@ -56,7 +56,11 @@ if ( class_exists( 'GFForms' ) ) {
 
 	        $fieldValue = rgpost( "input_{$field['id']}" );
 
-	        if ( 'iban' == $field['inputMaskValue'] ) {
+	        if ( in_array( $field['inputMaskValue'], array( 'iban', 'aa99 **** **** ***?* **** **** **** **** **' ), true ) ) {
+				// Reject manipulated requests that send an array instead of text
+				if ( is_array( $fieldValue ) ) {
+					$fieldValue = 'invalid';
+				}
 				if ( 0 == strlen( $fieldValue ) ) { // If empty continue in foreach loop
 	                continue;
 	            } else { // If not empty do the IBAN check
@@ -72,4 +76,39 @@ if ( class_exists( 'GFForms' ) ) {
 	    return $validation_result;
 	}
 	add_filter( 'gform_validation', 'gform_iban_validation' );
+
+	/**
+	 * Replaces the old mask value "iban" in existing fields with the real mask and keeps the placeholder empty.
+	 */
+	function gform_iban_upgrade_mask($form){
+		foreach ( $form['fields'] as $field ) {
+			if ( 'iban' === $field->inputMaskValue ) {
+				$field->inputMaskValue = 'aa99 **** **** ***?* **** **** **** **** **';
+			}
+			if ( 'aa99 **** **** ***?* **** **** **** **** **' === $field->inputMaskValue && empty( $field->placeholder ) ) {
+				$field->placeholder = ' ';
+			}
+		}
+		return $form;
+	}
+	add_filter( 'gform_pre_render', 'gform_iban_upgrade_mask' );
+
+	/**
+	 * Saves IBAN values in uppercase.
+	 */
+	function gform_iban_uppercase_value($value, $entry, $field){
+		if ( 0 === strpos( (string) $field->inputMaskValue, 'aa99 ' ) && is_string( $value ) ) {
+			return strtoupper( $value );
+		}
+		return $value;
+	}
+	add_filter( 'gform_save_field_value', 'gform_iban_uppercase_value', 10, 3 );
+
+	/**
+	 * Shows IBAN input in uppercase.
+	 */
+	function gform_iban_uppercase_style(){
+		echo '<style>input[data-mask^="aa99 "] { text-transform: uppercase; }</style>';
+	}
+	add_action( 'wp_head', 'gform_iban_uppercase_style' );
 }
