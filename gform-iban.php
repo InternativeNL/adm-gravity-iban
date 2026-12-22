@@ -74,12 +74,15 @@ if ( class_exists( 'GFForms' ) ) {
 	add_filter( 'gform_validation', 'gform_iban_validation' );
 
 	/**
-	 * Replaces the old mask value "iban" in existing fields with the real mask.
+	 * Replaces the old mask value "iban" in existing fields with the real mask and sets a default placeholder.
 	 */
 	function gform_iban_upgrade_mask($form){
 		foreach ( $form['fields'] as $field ) {
 			if ( 'iban' === $field->inputMaskValue ) {
 				$field->inputMaskValue = 'aa99 **** **** ***?* **** **** **** **** **';
+			}
+			if ( 'aa99 **** **** ***?* **** **** **** **** **' === $field->inputMaskValue && empty( $field->placeholder ) ) {
+				$field->placeholder = 'IBAN';
 			}
 		}
 		return $form;
